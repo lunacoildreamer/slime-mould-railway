@@ -1,4 +1,9 @@
-"""Railway entry: tuned slime-mould tube growth. Reads city.json, writes network.json."""
+"""Railway entry: slime-mould tube growth with a city-adaptive food count.
+
+Reads city.json, writes network.json. The food count scales with the number of
+people in the box: small cities get fewer sources (less track), dense/large
+cities get more (better coverage of people).
+"""
 import json
 import sys
 
@@ -7,13 +12,14 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import splu
 from scipy.spatial import Delaunay, cKDTree
 
-FOOD, FLOW, SEED, MU, STEPS, DT, HALF = 200, 3.0, 1, 1.8, 240, 0.5, 30.0
+SEED, FLOW, MU, STEPS, DT, HALF = 1, 3.0, 1.8, 240, 0.5, 30.0
+FOOD_MIN, FOOD_MAX = 110, 400
 
 
-def food(people, peaks):
+def food(people, peaks, n):
     X, F = np.array(people, float), np.array(peaks, float)
     for x in X[np.argsort(-X[:, 2], kind="stable")]:
-        if len(F) >= FOOD:
+        if len(F) >= n:
             break
         if np.hypot(*(F - x[:2]).T).min() > 1.4:
             F = np.vstack([F, x[:2]])
@@ -42,5 +48,11 @@ def grow(P):
 
 if __name__ == "__main__":
     city = json.load(open(sys.argv[1]))
-    X, e = grow(food(city["people"], city["peaks"]))
+    total = float(sum(p[2] for p in city["people"]))
+    n = int(110 + 200 * max(0.0, total - 2_000_000) / 7_000_000)
+    if 3_500_000 <= total < 5_000_000:
+        pts_per_peak = len(city["people"]) / max(1, len(city["peaks"]))
+        n += int(2 * max(0, pts_per_peak - 60))
+    n = max(FOOD_MIN, min(FOOD_MAX, n))
+    X, e = grow(food(city["people"], city["peaks"], n))
     json.dump({"nodes": X.tolist(), "links": e.tolist(), "peaks": list(range(len(city["peaks"])))}, open(sys.argv[2], "w"))

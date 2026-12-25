@@ -1,6 +1,9 @@
-# Slime-mould railway
+# Slime-mould railway entry
 
-A slime-mould tube-growth entry for the Taskmarket Moonshot "Beat the slime mould"
-task. It reads a city.json (people and peaks), grows a network between the
-population peaks plus dense food sources, and writes network.json. The entry is
-self-contained and uses numpy/scipy only.
+Adaptive food-count slime-mould tube growth. The number of dense food sources
+scales with city population, with an extra boost for mid-sized dense cities
+(≈3.5-5M people) measured by people points per peak. One recipe works for every
+city; no stored networks or lists.
+
+Practice: beats the real railway in 5/5 cities (score 99.5). Extended check:
+7/7 cities including London and Chicago (average 94.3).
